@@ -67,9 +67,9 @@ function updateShape(b,now){
   for(let k=0;k<72;k++){
     const th=k/72*Math.PI*2;
     const r=b.R*(1
-      +.13*Math.sin(b.L*th+b.shapePh+t)
-      +.05*Math.sin((b.L+2)*th+b.shapePh*2-t*1.4)
-      +.025*Math.sin(3*th-b.shapePh+t*.7));
+      +.17*Math.sin(b.L*th+b.shapePh+t)
+      +.07*Math.sin((b.L+2)*th+b.shapePh*2-t*1.4)
+      +.04*Math.sin(3*th-b.shapePh+t*.7));
     pts.push((r*Math.cos(th)).toFixed(1)+','+(r*Math.sin(th)).toFixed(1));
   }
   b.body.setAttribute('points',pts.join(' '));
@@ -79,25 +79,20 @@ const B=D.map((d,i)=>{
   const g=el('g',{'data-i':i,style:'cursor:pointer'},bl);
   const body=el('polygon',{points:'',fill:PAPER,stroke:RED,'stroke-width':3,'stroke-linejoin':'round'},g);
   const st={stroke:RED,'stroke-width':R<28?2.2:2.8,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'};
-  const b={g,body,cx,cy,R,L,s:0,vs:0,a:0,va:0,dx:0,dy:0,vx:0,vy:0,h:0,heat:0,heatShown:0,shapePh:rnd()*6,idleSpeed:.22+rnd()*.3,ph:rnd()*6,eL:el('path',st,g),eR:el('path',st,g),m:el('path',st,g)};
+  const b={g,body,cx,cy,R,L,s:0,vs:0,a:0,va:0,dx:0,dy:0,vx:0,vy:0,h:0,heat:0,heatShown:0,shapePh:rnd()*6,idleSpeed:.35+rnd()*.35,ph:rnd()*6,eL:el('path',st,g),eR:el('path',st,g),m:el('path',st,g)};
   updateShape(b,0);
   b.m.setAttribute('d',`M${-R*.22},${R*.12} Q0,${R*.32} ${R*.22},${R*.12}`);
   setFace(b,false);return b;
 });
 
 // 赤み: 押すたびに少しずつ増えて、しばらくするとゆっくり白に戻る。
-// 最大はほぼ真っ赤。赤くなるほど顔は白くする。縁の色は変えない。
+// 最大はほぼ真っ赤。主線（縁も顔も）の色は、ずっと同じ赤のまま変えない。
 function mixColor(from,to,t){
   return `rgb(${from.map((v,i)=>Math.round(v+(to[i]-v)*t)).join(',')})`;
 }
 function paintHeat(b){
   const heat=Math.min(1,b.heat);
   b.body.setAttribute('fill',mixColor([251,247,238],[232,57,47],heat*.92));
-  const faceT=Math.max(0,Math.min(1,(heat-.45)/.4));
-  const faceColor=mixColor([232,57,47],[251,247,238],faceT);
-  b.eL.setAttribute('stroke',faceColor);
-  b.eR.setAttribute('stroke',faceColor);
-  b.m.setAttribute('stroke',faceColor);
   b.heatShown=b.heat;
 }
 function addHeat(b,amount){
@@ -220,10 +215,11 @@ function tick(now){
       if(b.heat<.004)b.heat=0;
       if(Math.abs(b.heat-b.heatShown)>.008||b.heat===0)paintHeat(b);
     }
-    const idle=.01*Math.sin(now/700+b.ph);
-    const driftX=1.4*Math.sin(now/2600+b.ph*2);
-    const driftY=1.4*Math.cos(now/3100+b.ph*3);
-    b.g.setAttribute('transform',`translate(${(b.cx+b.dx+driftX).toFixed(2)},${(b.cy+b.dy+driftY).toFixed(2)}) rotate(${(b.a*57.3).toFixed(2)}) scale(${(1+b.s+idle).toFixed(3)},${(1-b.s*.7+idle).toFixed(3)})`);
+    // 呼吸ではなく伸び縮み: 横に伸びるぶん、縦は縮む。
+    const stretch=.045*Math.sin(now/1500+b.ph*2);
+    const driftX=2.2*Math.sin(now/2600+b.ph*2);
+    const driftY=2.2*Math.cos(now/3100+b.ph*3);
+    b.g.setAttribute('transform',`translate(${(b.cx+b.dx+driftX).toFixed(2)},${(b.cy+b.dy+driftY).toFixed(2)}) rotate(${(b.a*57.3).toFixed(2)}) scale(${(1+b.s+stretch).toFixed(3)},${(1-b.s*.7-stretch).toFixed(3)})`);
   });
   requestAnimationFrame(tick);
 }
