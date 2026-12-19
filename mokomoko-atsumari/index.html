@@ -86,13 +86,14 @@ const B=D.map((d,i)=>{
 });
 
 // 赤み: 押すたびに少しずつ増えて、しばらくするとゆっくり白に戻る。
-// 最大はほぼ真っ赤。主線（縁も顔も）の色は、ずっと同じ赤のまま変えない。
+// 最大はクリスマスの深い赤（朱色ではなく、青みのある赤）。
+// 主線（縁も顔も）の色は、ずっと同じ赤のまま変えない。
 function mixColor(from,to,t){
   return `rgb(${from.map((v,i)=>Math.round(v+(to[i]-v)*t)).join(',')})`;
 }
 function paintHeat(b){
   const heat=Math.min(1,b.heat);
-  b.body.setAttribute('fill',mixColor([251,247,238],[232,57,47],heat*.92));
+  b.body.setAttribute('fill',mixColor([251,247,238],[185,28,28],heat*.96));
   b.heatShown=b.heat;
 }
 function addHeat(b,amount){
