@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>もこもこの集まり</title>
 <style>
+  *{-webkit-tap-highlight-color:transparent}
   body{margin:0;background:#f4f1ea;display:flex;justify-content:center}
-  svg{display:block;width:100%;max-width:420px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  svg{display:block;width:100%;max-width:420px;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none}
+  svg:focus,svg *:focus{outline:none}
+  svg::selection{background:transparent}
   #soundToggle{
     position:fixed;right:12px;bottom:12px;z-index:2;
     border:2px solid #e8392f;border-radius:999px;background:#fbf7ee;color:#0b7a43;
