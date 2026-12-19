@@ -6,8 +6,9 @@
 <title>もこもこの集まり</title>
 <style>
   *{-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:#f4f1ea;display:flex;justify-content:center}
-  svg{display:block;width:100%;max-width:420px;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none}
+  html,body{height:100%}
+  body{margin:0;background:#0b7a43;overflow:hidden}
+  svg{display:block;width:100vw;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
   svg:focus,svg *:focus{outline:none}
   svg::selection{background:transparent}
   #soundToggle{
@@ -18,7 +19,7 @@
 </style>
 </head>
 <body>
-<svg id="s" viewBox="0 0 380 500" role="img">
+<svg id="s" viewBox="0 0 380 500" preserveAspectRatio="xMidYMid slice" role="img">
 <title>もこもこの集まり</title>
 <desc>緑と赤の背景の上に、顔つきの白い塊が四角い枠の中いっぱいに敷き詰められている。触ると弾んで目が短くなり、音が鳴って、少しずつ赤くなる。</desc>
 <g id="bg"></g><g id="blobs"></g>
@@ -32,26 +33,29 @@ const bg=document.getElementById('bg'),bl=document.getElementById('blobs');
 let seed=33;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}
 function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e}
 const PAPER='#fbf7ee',RED='#e8392f',GREEN='#0b7a43';
+// 画面全体に広がるよう、画面の縦横比に合わせて舞台の高さを決める。
+const W=380,H=Math.max(380,Math.min(980,Math.round(W*innerHeight/Math.max(1,innerWidth))));
+svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
 
 // 背景: 緑 + 赤
-el('rect',{x:0,y:0,width:380,height:500,fill:GREEN},bg);
+el('rect',{x:0,y:0,width:W,height:H,fill:GREEN},bg);
 const inner=[];
-for(let x=34;x<=346;x+=26)inner.push([x,52+rnd()*12]);
-for(let y=70;y<=430;y+=26)inner.push([346-rnd()*12,y]);
-for(let x=346;x>=34;x-=26)inner.push([x,448-rnd()*12]);
-for(let y=430;y>=70;y-=26)inner.push([34+rnd()*12,y]);
+for(let x=26;x<=W-26;x+=26)inner.push([x,40+rnd()*12]);
+for(let y=58;y<=H-58;y+=26)inner.push([W-26-rnd()*12,y]);
+for(let x=W-26;x>=26;x-=26)inner.push([x,H-40-rnd()*12]);
+for(let y=H-58;y>=58;y-=26)inner.push([26+rnd()*12,y]);
 el('polygon',{points:inner.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:RED,stroke:RED,'stroke-width':4,'stroke-linejoin':'round'},bg);
 
 // ブロブの配置: 大きい順に詰めて、隙間を小さいもので埋める
 const D=[];
 function pack(rmin,rmax,n,f){
   for(let t=0;t<n;t++){
-    const R=rmin+rnd()*(rmax-rmin),m=R*1.2+4;
-    const cx=m+rnd()*(380-2*m),cy=m+rnd()*(500-2*m);
-    if(D.every(d=>Math.hypot(d[0]-cx,d[1]-cy)>=(d[2]+R)*f))D.push([cx,cy,R,5+Math.floor(rnd()*3)]);
+    const R=rmin+rnd()*(rmax-rmin),m=R*.45;
+    const cx=m+rnd()*(W-2*m),cy=m+rnd()*(H-2*m);
+    if(D.every(d=>Math.hypot(d[0]-cx,d[1]-cy)>=(d[2]+R)*f))D.push([cx,cy,R,4+Math.floor(rnd()*3)]);
   }
 }
-pack(36,54,8000,.7);pack(28,36,8000,.7);pack(20,28,8000,.72);pack(14,20,8000,.74);
+pack(50,74,9000,.76);pack(38,50,9000,.76);pack(27,38,9000,.78);pack(18,27,9000,.8);
 D.sort((a,b)=>a[1]-b[1]);
 
 // 目: h=true が触った直後(短い)
@@ -67,9 +71,9 @@ function updateShape(b,now){
   for(let k=0;k<72;k++){
     const th=k/72*Math.PI*2;
     const r=b.R*(1
-      +.17*Math.sin(b.L*th+b.shapePh+t)
-      +.07*Math.sin((b.L+2)*th+b.shapePh*2-t*1.4)
-      +.04*Math.sin(3*th-b.shapePh+t*.7));
+      +.2*Math.sin(b.L*th+b.shapePh+t)
+      +.05*Math.sin((b.L+2)*th+b.shapePh*2-t*1.4)
+      +.02*Math.sin(3*th-b.shapePh+t*.7));
     pts.push((r*Math.cos(th)).toFixed(1)+','+(r*Math.sin(th)).toFixed(1));
   }
   b.body.setAttribute('points',pts.join(' '));
@@ -77,8 +81,8 @@ function updateShape(b,now){
 const B=D.map((d,i)=>{
   const [cx,cy,R,L]=d;
   const g=el('g',{'data-i':i,style:'cursor:pointer'},bl);
-  const body=el('polygon',{points:'',fill:PAPER,stroke:RED,'stroke-width':3,'stroke-linejoin':'round'},g);
-  const st={stroke:RED,'stroke-width':R<28?2.2:2.8,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'};
+  const body=el('polygon',{points:'',fill:PAPER,stroke:RED,'stroke-width':5,'stroke-linejoin':'round'},g);
+  const st={stroke:RED,'stroke-width':R<34?3.4:4.2,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'};
   const b={g,body,cx,cy,R,L,s:0,vs:0,a:0,va:0,dx:0,dy:0,vx:0,vy:0,h:0,heat:0,heatShown:0,shapePh:rnd()*6,idleSpeed:.35+rnd()*.35,ph:rnd()*6,eL:el('path',st,g),eR:el('path',st,g),m:el('path',st,g)};
   updateShape(b,0);
   b.m.setAttribute('d',`M${-R*.22},${R*.12} Q0,${R*.32} ${R*.22},${R*.12}`);
@@ -186,17 +190,12 @@ function playPokeSound(blob){
   oscillator.stop(start+.26);
 }
 
-// 触ったブロブは弾み、近くのブロブは押される
+// 反応するのは押したブロブだけ。周りは色も動きも変わらない。
 function poke(i){
   const p=B[i];
   playPokeSound(p);
   addHeat(p,.16);
   p.vs=4;p.va+=(rnd()-.5)*5;p.h=1.1;setFace(p,true);
-  B.forEach((b,j)=>{
-    if(j===i)return;
-    const dx=b.cx-p.cx,dy=b.cy-p.cy,d=Math.hypot(dx,dy)||1,f=Math.max(0,1-d/150);
-    if(f>0){b.vx+=dx/d*f*90;b.vy+=dy/d*f*90;b.vs+=f*1.5;b.va+=(dx>0?1:-1)*f*2;addHeat(b,f*.05)}
-  });
 }
 
 // ばねアニメーション
