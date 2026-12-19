@@ -73,13 +73,19 @@ const B=D.map((d,i)=>{
 });
 
 // 赤み: 押すたびに少しずつ増えて、しばらくするとゆっくり白に戻る。
-// 顔が見えなくならないよう、真っ赤の一歩手前で止める。
+// 最大はほぼ真っ赤。赤くなるほど顔は白く、輪郭は濃くして見失わないようにする。
+function mixColor(from,to,t){
+  return `rgb(${from.map((v,i)=>Math.round(v+(to[i]-v)*t)).join(',')})`;
+}
 function paintHeat(b){
-  const t=Math.min(1,b.heat)*.68;
-  const r=Math.round(251+(232-251)*t);
-  const g=Math.round(247+(57-247)*t);
-  const bl2=Math.round(238+(47-238)*t);
-  b.body.setAttribute('fill',`rgb(${r},${g},${bl2})`);
+  const heat=Math.min(1,b.heat);
+  b.body.setAttribute('fill',mixColor([251,247,238],[232,57,47],heat*.92));
+  b.body.setAttribute('stroke',mixColor([232,57,47],[150,20,15],heat));
+  const faceT=Math.max(0,Math.min(1,(heat-.45)/.4));
+  const faceColor=mixColor([232,57,47],[251,247,238],faceT);
+  b.eL.setAttribute('stroke',faceColor);
+  b.eR.setAttribute('stroke',faceColor);
+  b.m.setAttribute('stroke',faceColor);
   b.heatShown=b.heat;
 }
 function addHeat(b,amount){
