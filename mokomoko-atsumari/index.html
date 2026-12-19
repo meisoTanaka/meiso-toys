@@ -21,6 +21,7 @@
 <g id="bg"></g><g id="blobs"></g>
 </svg>
 <button id="soundToggle" type="button" aria-pressed="true">音 オン</button>
+<script src="sounds/voices.js"></script>
 <script>
 const NS='http://www.w3.org/2000/svg';
 const svg=document.getElementById('s');
@@ -68,16 +69,18 @@ const B=D.map((d,i)=>{
   setFace(b,false);return b;
 });
 
-// 音: 録音した声(sounds/voice1.mp3 など)があればそれを、
+// 音: 録音した声(sounds/voices.js に埋め込み)を、
 // 大きいもこもこは低く、小さいもこもこは高く鳴らす。
-// 声のファイルがまだないときは、仮の「ぽよん」音を鳴らす。
-const VOICE_FILES=[
-  'sounds/voice1.mp3',
-  'sounds/voice2.mp3',
-  'sounds/voice3.mp3',
-  'sounds/voice4.mp3',
-  'sounds/voice5.mp3'
-];
+// 声が読み込めないときは、仮の「ぽよん」音を鳴らす。
+const VOICE_FILES=(window.MOKOMOKO_VOICES&&window.MOKOMOKO_VOICES.length)
+  ?window.MOKOMOKO_VOICES
+  :[
+    'sounds/voice1.mp3',
+    'sounds/voice2.mp3',
+    'sounds/voice3.mp3',
+    'sounds/voice4.mp3',
+    'sounds/voice5.mp3'
+  ];
 let audioCtx=null,masterGain=null,voiceBuffers=[],voiceLoadStarted=false;
 let soundOn=true,lastVoiceIndex=-1,lastSoundAt=0;
 const soundToggle=document.getElementById('soundToggle');
