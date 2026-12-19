@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>もこもこの集まり</title>
+<style>
+  body{margin:0;background:#f4f1ea;display:flex;justify-content:center}
+  svg{display:block;width:100%;max-width:420px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  #soundToggle{
+    position:fixed;right:12px;bottom:12px;z-index:2;
+    border:2px solid #e8392f;border-radius:999px;background:#fbf7ee;color:#0b7a43;
+    font:700 14px/1 sans-serif;padding:10px 14px;cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 380 500" role="img">
+<title>もこもこの集まり</title>
+<desc>緑と赤の背景の上に、顔つきの白い塊が四角い枠の中いっぱいに敷き詰められている。触ると弾んで目が短くなり、音が鳴る。</desc>
+<g id="bg"></g><g id="blobs"></g>
+</svg>
+<button id="soundToggle" type="button" aria-pressed="true">音 オン</button>
+<script>
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('s');
+const bg=document.getElementById('bg'),bl=document.getElementById('blobs');
+let seed=33;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}
+function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e}
+const PAPER='#fbf7ee',RED='#e8392f',GREEN='#0b7a43';
+
+// 背景: 緑 + 赤
+el('rect',{x:0,y:0,width:380,height:500,fill:GREEN},bg);
+const inner=[];
+for(let x=34;x<=346;x+=26)inner.push([x,52+rnd()*12]);
+for(let y=70;y<=430;y+=26)inner.push([346-rnd()*12,y]);
+for(let x=346;x>=34;x-=26)inner.push([x,448-rnd()*12]);
+for(let y=430;y>=70;y-=26)inner.push([34+rnd()*12,y]);
+el('polygon',{points:inner.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:RED,stroke:RED,'stroke-width':4,'stroke-linejoin':'round'},bg);
+
+// ブロブの配置: 大きい順に詰めて、隙間を小さいもので埋める
+const D=[];
+function pack(rmin,rmax,n,f){
+  for(let t=0;t<n;t++){
+    const R=rmin+rnd()*(rmax-rmin),m=R*1.2+4;
+    const cx=m+rnd()*(380-2*m),cy=m+rnd()*(500-2*m);
+    if(D.every(d=>Math.hypot(d[0]-cx,d[1]-cy)>=(d[2]+R)*f))D.push([cx,cy,R,5+Math.floor(rnd()*3)]);
+  }
+}
+pack(36,54,8000,.7);pack(28,36,8000,.7);pack(20,28,8000,.72);pack(14,20,8000,.74);
+D.sort((a,b)=>a[1]-b[1]);
+
+// 目: h=true が触った直後(短い)
+function setFace(b,h){
+  const R=b.R,ex=R*.24,ey=-R*.14,m=Math.max(3,R*.1),e=h?m*.12:m*.7;
+  b.eL.setAttribute('d',`M${-ex},${ey-e} L${-ex+.5},${ey+e}`);
+  b.eR.setAttribute('d',`M${ex},${ey-e} L${ex+.5},${ey+e}`);
+}
+const B=D.map((d,i)=>{
+  const [cx,cy,R,L]=d;
+  const g=el('g',{'data-i':i,style:'cursor:pointer'},bl);
+  const ph=rnd()*6,pts=[];
+  for(let k=0;k<72;k++){const th=k/72*Math.PI*2;const r=R*(1+.13*Math.sin(L*th+ph)+.05*Math.sin((L+2)*th+ph*2));pts.push((r*Math.cos(th)).toFixed(1)+','+(r*Math.sin(th)).toFixed(1))}
+  el('polygon',{points:pts.join(' '),fill:PAPER,stroke:RED,'stroke-width':3,'stroke-linejoin':'round'},g);
+  const st={stroke:RED,'stroke-width':R<28?2.2:2.8,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'};
+  const b={g,cx,cy,R,s:0,vs:0,a:0,va:0,dx:0,dy:0,vx:0,vy:0,h:0,ph:rnd()*6,eL:el('path',st,g),eR:el('path',st,g),m:el('path',st,g)};
+  b.m.setAttribute('d',`M${-R*.22},${R*.12} Q0,${R*.32} ${R*.22},${R*.12}`);
+  setFace(b,false);return b;
+});
+
+// 音: 録音した声(sounds/voice1.mp3 など)があればそれを、
+// 大きいもこもこは低く、小さいもこもこは高く鳴らす。
+// 声のファイルがまだないときは、仮の「ぽよん」音を鳴らす。
+const VOICE_FILES=[
+  'sounds/voice1.mp3',
+  'sounds/voice2.mp3',
+  'sounds/voice3.mp3',
+  'sounds/voice4.mp3',
+  'sounds/voice5.mp3'
+];
+let audioCtx=null,masterGain=null,voiceBuffers=[],voiceLoadStarted=false;
+let soundOn=true,lastVoiceIndex=-1,lastSoundAt=0;
+const soundToggle=document.getElementById('soundToggle');
+soundToggle.addEventListener('click',()=>{
+  soundOn=!soundOn;
+  soundToggle.textContent=soundOn?'音 オン':'音 オフ';
+  soundToggle.setAttribute('aria-pressed',String(soundOn));
+  if(soundOn)ensureAudio();
+});
+function ensureAudio(){
+  if(!audioCtx){
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return null;
+    audioCtx=new AudioContextClass();
+    masterGain=audioCtx.createGain();
+    masterGain.gain.value=.9;
+    masterGain.connect(audioCtx.destination);
+  }
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  if(!voiceLoadStarted){
+    voiceLoadStarted=true;
+    VOICE_FILES.forEach(async file=>{
+      try{
+        const response=await fetch(file);
+        if(!response.ok)return;
+        const buffer=await audioCtx.decodeAudioData(await response.arrayBuffer());
+        voiceBuffers.push(buffer);
+      }catch(error){
+        // 声がまだ置かれていないファイルは、そのまま飛ばす。
+      }
+    });
+  }
+  return audioCtx;
+}
+function playPokeSound(blob){
+  if(!soundOn)return;
+  const now=performance.now();
+  if(now-lastSoundAt<45)return;
+  lastSoundAt=now;
+  const ctx=ensureAudio();
+  if(!ctx)return;
+  // 大きいほど低くゆっくり、小さいほど高く速く。少しだけ毎回ゆらす。
+  const rate=Math.min(1.8,Math.max(.65,Math.pow(36/blob.R,.55)))*(.96+Math.random()*.08);
+  const volume=Math.min(.95,Math.max(.45,blob.R/58));
+  if(voiceBuffers.length){
+    let index=Math.floor(Math.random()*voiceBuffers.length);
+    if(voiceBuffers.length>1&&index===lastVoiceIndex)index=(index+1)%voiceBuffers.length;
+    lastVoiceIndex=index;
+    const source=ctx.createBufferSource();
+    const gain=ctx.createGain();
+    source.buffer=voiceBuffers[index];
+    source.playbackRate.value=rate;
+    gain.gain.value=volume;
+    source.connect(gain).connect(masterGain);
+    source.start();
+    return;
+  }
+  // 仮の音: 声の録音が入るまでの「ぽよん」
+  const start=ctx.currentTime;
+  const oscillator=ctx.createOscillator();
+  const gain=ctx.createGain();
+  const base=330*rate;
+  oscillator.type='sine';
+  oscillator.frequency.setValueAtTime(base*1.5,start);
+  oscillator.frequency.exponentialRampToValueAtTime(base,start+.09);
+  oscillator.frequency.exponentialRampToValueAtTime(base*.72,start+.22);
+  gain.gain.setValueAtTime(0,start);
+  gain.gain.linearRampToValueAtTime(volume*.32,start+.015);
+  gain.gain.exponentialRampToValueAtTime(.001,start+.24);
+  oscillator.connect(gain).connect(masterGain);
+  oscillator.start(start);
+  oscillator.stop(start+.26);
+}
+
+// 触ったブロブは弾み、近くのブロブは押される
+function poke(i){
+  const p=B[i];
+  playPokeSound(p);
+  p.vs=4;p.va+=(rnd()-.5)*5;p.h=1.1;setFace(p,true);
+  B.forEach((b,j)=>{
+    if(j===i)return;
+    const dx=b.cx-p.cx,dy=b.cy-p.cy,d=Math.hypot(dx,dy)||1,f=Math.max(0,1-d/150);
+    if(f>0){b.vx+=dx/d*f*90;b.vy+=dy/d*f*90;b.vs+=f*1.5;b.va+=(dx>0?1:-1)*f*2}
+  });
+}
+
+// ばねアニメーション
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(.033,(now-last)/1000);last=now;
+  B.forEach(b=>{
+    b.vs+=(-160*b.s-9*b.vs)*dt;b.s+=b.vs*dt;
+    b.va+=(-140*b.a-8*b.va)*dt;b.a+=b.va*dt;
+    b.vx+=(-120*b.dx-8*b.vx)*dt;b.dx+=b.vx*dt;
+    b.vy+=(-120*b.dy-8*b.vy)*dt;b.dy+=b.vy*dt;
+    if(b.h>0){b.h-=dt;if(b.h<=0)setFace(b,false)}
+    const idle=.015*Math.sin(now/600+b.ph);
+    b.g.setAttribute('transform',`translate(${(b.cx+b.dx).toFixed(2)},${(b.cy+b.dy).toFixed(2)}) rotate(${(b.a*57.3).toFixed(2)}) scale(${(1+b.s+idle).toFixed(3)},${(1-b.s*.7+idle).toFixed(3)})`);
+  });
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+// 入力: タップ / なぞる
+let down=false,lastI=-1;
+function hit(e){const t=document.elementFromPoint(e.clientX,e.clientY);const g=t&&t.closest&&t.closest('[data-i]');return g?+g.dataset.i:-1}
+svg.addEventListener('pointerdown',e=>{down=true;const i=hit(e);if(i>=0){lastI=i;poke(i)}});
+svg.addEventListener('pointermove',e=>{if(!down&&e.pointerType!=='mouse')return;const i=hit(e);if(i>=0&&i!==lastI){lastI=i;poke(i)}});
+const up=()=>{down=false;lastI=-1};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+</script>
+</body>
+</html>
