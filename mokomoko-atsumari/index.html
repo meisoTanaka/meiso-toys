@@ -36,15 +36,21 @@ const PAPER='#fbf7ee',RED='#e8392f',GREEN='#0b7a43';
 // 画面全体に広がるよう、画面の縦横比に合わせて舞台の高さを決める。
 const W=380,H=Math.max(380,Math.min(980,Math.round(W*innerHeight/Math.max(1,innerWidth))));
 svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+// 縁の緑は画面の四辺に沿って必ず見えるよう、内側だけに描く。
+const FRAME=34;
 
 // 背景: 緑 + 赤
 el('rect',{x:0,y:0,width:W,height:H,fill:GREEN},bg);
 const inner=[];
-for(let x=26;x<=W-26;x+=26)inner.push([x,40+rnd()*12]);
-for(let y=58;y<=H-58;y+=26)inner.push([W-26-rnd()*12,y]);
-for(let x=W-26;x>=26;x-=26)inner.push([x,H-40-rnd()*12]);
-for(let y=H-58;y>=58;y-=26)inner.push([26+rnd()*12,y]);
+for(let x=FRAME;x<=W-FRAME;x+=26)inner.push([x,FRAME+rnd()*8]);
+for(let y=FRAME+18;y<=H-FRAME-18;y+=26)inner.push([W-FRAME-rnd()*8,y]);
+for(let x=W-FRAME;x>=FRAME;x-=26)inner.push([x,H-FRAME-rnd()*8]);
+for(let y=H-FRAME-18;y>=FRAME+18;y-=26)inner.push([FRAME+rnd()*8,y]);
 el('polygon',{points:inner.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:RED,stroke:RED,'stroke-width':4,'stroke-linejoin':'round'},bg);
+
+const clip=el('clipPath',{id:'innerClip'},svg);
+el('rect',{x:FRAME,y:FRAME,width:W-FRAME*2,height:H-FRAME*2,rx:16},clip);
+bl.setAttribute('clip-path','url(#innerClip)');
 
 // ブロブの配置: 大きい順に詰めて、隙間を小さいもので埋める
 const D=[];
