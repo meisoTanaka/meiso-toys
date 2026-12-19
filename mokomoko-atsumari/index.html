@@ -48,20 +48,17 @@ for(let x=W-FRAME;x>=FRAME;x-=26)inner.push([x,H-FRAME-rnd()*8]);
 for(let y=H-FRAME-18;y>=FRAME+18;y-=26)inner.push([FRAME+rnd()*8,y]);
 el('polygon',{points:inner.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),fill:RED,stroke:RED,'stroke-width':4,'stroke-linejoin':'round'},bg);
 
-const clip=el('clipPath',{id:'innerClip'},svg);
-el('rect',{x:FRAME,y:FRAME,width:W-FRAME*2,height:H-FRAME*2,rx:16},clip);
-bl.setAttribute('clip-path','url(#innerClip)');
 
 // ブロブの配置: 大きい順に詰めて、隙間を小さいもので埋める
 const D=[];
 function pack(rmin,rmax,n,f){
   for(let t=0;t<n;t++){
-    const R=rmin+rnd()*(rmax-rmin),m=R*.45;
+    const R=rmin+rnd()*(rmax-rmin),m=24+R*.95;
     const cx=m+rnd()*(W-2*m),cy=m+rnd()*(H-2*m);
     if(D.every(d=>Math.hypot(d[0]-cx,d[1]-cy)>=(d[2]+R)*f))D.push([cx,cy,R,4+Math.floor(rnd()*3)]);
   }
 }
-pack(50,74,9000,.76);pack(38,50,9000,.76);pack(27,38,9000,.78);pack(18,27,9000,.8);
+pack(50,74,12000,.68);pack(38,50,12000,.68);pack(27,38,12000,.7);pack(18,27,12000,.72);pack(12,18,12000,.74);
 D.sort((a,b)=>a[1]-b[1]);
 
 // 目: h=true が触った直後(短い)
