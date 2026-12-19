@@ -17,7 +17,7 @@
 <body>
 <svg id="s" viewBox="0 0 380 500" role="img">
 <title>もこもこの集まり</title>
-<desc>緑と赤の背景の上に、顔つきの白い塊が四角い枠の中いっぱいに敷き詰められている。触ると弾んで目が短くなり、音が鳴る。</desc>
+<desc>緑と赤の背景の上に、顔つきの白い塊が四角い枠の中いっぱいに敷き詰められている。触ると弾んで目が短くなり、音が鳴って、少しずつ赤くなる。</desc>
 <g id="bg"></g><g id="blobs"></g>
 </svg>
 <button id="soundToggle" type="button" aria-pressed="true">音 オン</button>
@@ -62,12 +62,27 @@ const B=D.map((d,i)=>{
   const g=el('g',{'data-i':i,style:'cursor:pointer'},bl);
   const ph=rnd()*6,pts=[];
   for(let k=0;k<72;k++){const th=k/72*Math.PI*2;const r=R*(1+.13*Math.sin(L*th+ph)+.05*Math.sin((L+2)*th+ph*2));pts.push((r*Math.cos(th)).toFixed(1)+','+(r*Math.sin(th)).toFixed(1))}
-  el('polygon',{points:pts.join(' '),fill:PAPER,stroke:RED,'stroke-width':3,'stroke-linejoin':'round'},g);
+  const body=el('polygon',{points:pts.join(' '),fill:PAPER,stroke:RED,'stroke-width':3,'stroke-linejoin':'round'},g);
   const st={stroke:RED,'stroke-width':R<28?2.2:2.8,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'};
-  const b={g,cx,cy,R,s:0,vs:0,a:0,va:0,dx:0,dy:0,vx:0,vy:0,h:0,ph:rnd()*6,eL:el('path',st,g),eR:el('path',st,g),m:el('path',st,g)};
+  const b={g,body,cx,cy,R,s:0,vs:0,a:0,va:0,dx:0,dy:0,vx:0,vy:0,h:0,heat:0,heatShown:0,ph:rnd()*6,eL:el('path',st,g),eR:el('path',st,g),m:el('path',st,g)};
   b.m.setAttribute('d',`M${-R*.22},${R*.12} Q0,${R*.32} ${R*.22},${R*.12}`);
   setFace(b,false);return b;
 });
+
+// 赤み: 押すたびに少しずつ増えて、しばらくするとゆっくり白に戻る。
+// 顔が見えなくならないよう、真っ赤の一歩手前で止める。
+function paintHeat(b){
+  const t=Math.min(1,b.heat)*.68;
+  const r=Math.round(251+(232-251)*t);
+  const g=Math.round(247+(57-247)*t);
+  const bl2=Math.round(238+(47-238)*t);
+  b.body.setAttribute('fill',`rgb(${r},${g},${bl2})`);
+  b.heatShown=b.heat;
+}
+function addHeat(b,amount){
+  b.heat=Math.min(1,b.heat+amount);
+  paintHeat(b);
+}
 
 // 音: 録音した声(sounds/voices.js に埋め込み)を、
 // 大きいもこもこは低く、小さいもこもこは高く鳴らす。
@@ -159,11 +174,12 @@ function playPokeSound(blob){
 function poke(i){
   const p=B[i];
   playPokeSound(p);
+  addHeat(p,.16);
   p.vs=4;p.va+=(rnd()-.5)*5;p.h=1.1;setFace(p,true);
   B.forEach((b,j)=>{
     if(j===i)return;
     const dx=b.cx-p.cx,dy=b.cy-p.cy,d=Math.hypot(dx,dy)||1,f=Math.max(0,1-d/150);
-    if(f>0){b.vx+=dx/d*f*90;b.vy+=dy/d*f*90;b.vs+=f*1.5;b.va+=(dx>0?1:-1)*f*2}
+    if(f>0){b.vx+=dx/d*f*90;b.vy+=dy/d*f*90;b.vs+=f*1.5;b.va+=(dx>0?1:-1)*f*2;addHeat(b,f*.05)}
   });
 }
 
@@ -177,6 +193,11 @@ function tick(now){
     b.vx+=(-120*b.dx-8*b.vx)*dt;b.dx+=b.vx*dt;
     b.vy+=(-120*b.dy-8*b.vy)*dt;b.dy+=b.vy*dt;
     if(b.h>0){b.h-=dt;if(b.h<=0)setFace(b,false)}
+    if(b.heat>0){
+      b.heat*=Math.exp(-dt/20);
+      if(b.heat<.004)b.heat=0;
+      if(Math.abs(b.heat-b.heatShown)>.008||b.heat===0)paintHeat(b);
+    }
     const idle=.015*Math.sin(now/600+b.ph);
     b.g.setAttribute('transform',`translate(${(b.cx+b.dx).toFixed(2)},${(b.cy+b.dy).toFixed(2)}) rotate(${(b.a*57.3).toFixed(2)}) scale(${(1+b.s+idle).toFixed(3)},${(1-b.s*.7+idle).toFixed(3)})`);
   });
