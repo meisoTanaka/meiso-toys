@@ -108,7 +108,7 @@ function addHeat(b,amount){
 }
 
 // 音: 録音した声(sounds/voices.js に埋め込み)を、
-// 大きいもこもこは低く、小さいもこもこは高く鳴らす。
+// 大きさによらず、そのまま鳴らす。
 // 声が読み込めないときは、仮の「ぽよん」音を鳴らす。
 const VOICE_FILES=(window.MOKOMOKO_VOICES&&window.MOKOMOKO_VOICES.length)
   ?window.MOKOMOKO_VOICES
@@ -142,9 +142,20 @@ function ensureAudio(){
     voiceLoadStarted=true;
     VOICE_FILES.forEach(async file=>{
       try{
-        const response=await fetch(file);
-        if(!response.ok)return;
-        const buffer=await audioCtx.decodeAudioData(await response.arrayBuffer());
+        let arrayBuffer;
+        if(file.startsWith('data:')){
+          // 埋め込みの声は、fetchせず直接ほどく(試作の枠の中でも読めるように)。
+          const base64=file.slice(file.indexOf(',')+1);
+          const binary=atob(base64);
+          const bytes=new Uint8Array(binary.length);
+          for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+          arrayBuffer=bytes.buffer;
+        }else{
+          const response=await fetch(file);
+          if(!response.ok)return;
+          arrayBuffer=await response.arrayBuffer();
+        }
+        const buffer=await audioCtx.decodeAudioData(arrayBuffer);
         voiceBuffers.push(buffer);
       }catch(error){
         // 声がまだ置かれていないファイルは、そのまま飛ばす。
@@ -160,9 +171,9 @@ function playPokeSound(blob){
   lastSoundAt=now;
   const ctx=ensureAudio();
   if(!ctx)return;
-  // 大きいほど低くゆっくり、小さいほど高く速く。少しだけ毎回ゆらす。
-  const rate=Math.min(1.8,Math.max(.65,Math.pow(36/blob.R,.55)))*(.96+Math.random()*.08);
-  const volume=Math.min(.95,Math.max(.45,blob.R/58));
+  // 声は加工せず、そのままの速さ・高さで鳴らす。
+  const rate=1;
+  const volume=.9;
   if(voiceBuffers.length){
     let index=Math.floor(Math.random()*voiceBuffers.length);
     if(voiceBuffers.length>1&&index===lastVoiceIndex)index=(index+1)%voiceBuffers.length;
