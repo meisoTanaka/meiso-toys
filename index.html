@@ -46,6 +46,27 @@
   .b2{width:76px;height:70px;left:38%;top:58px}
   .b3{width:58px;height:54px;right:22%;top:18px}
   .b4{width:88px;height:82px;right:3%;top:48px}
+  .preview-ochiru{
+    height:150px;border-radius:16px;border:none;
+    background:linear-gradient(#f9c9dc,#fde6ef 45%,#fffafb);
+    position:relative;overflow:hidden;margin-bottom:16px;
+  }
+  .fall{
+    position:absolute;background:rgba(255,255,255,.55);
+    border:7px solid rgba(244,140,180,.75);
+    border-radius:48% 52% 55% 45%/52% 46% 54% 48%;
+  }
+  .fall::before,.fall::after{
+    content:"";position:absolute;top:36%;width:4px;height:13px;border-radius:4px;background:#b9b9b9;
+  }
+  .fall::before{left:34%}.fall::after{right:34%}
+  .fall i{
+    position:absolute;left:36%;right:36%;bottom:24%;height:13px;
+    border-bottom:4px solid #b9b9b9;border-radius:50%;
+  }
+  .f1{width:92px;height:84px;left:10%;top:14px}
+  .f2{width:64px;height:58px;left:42%;top:62px}
+  .f3{width:44px;height:40px;right:16%;top:26px}
   h2{margin:0 0 8px;font-size:24px}
   .work p{margin:0;line-height:1.7;color:#496356}
   .open{margin-top:14px;font-weight:700;color:#e8392f}
@@ -71,6 +92,16 @@
       </div>
       <h2>もこもこの集まり</h2>
       <p>顔つきの白いもこもこを押すと、弾んで声が鳴り、少しずつ赤くなります。声はそのまま鳴ります。</p>
+      <div class="open">あそぶ →</div>
+    </a>
+    <a class="work" href="./ochiru/">
+      <div class="preview-ochiru" aria-hidden="true">
+        <span class="fall f1"><i></i></span>
+        <span class="fall f2"><i></i></span>
+        <span class="fall f3"><i></i></span>
+      </div>
+      <h2>ochiru</h2>
+      <p>ピンクの生き物たちが、うねうねしながら落ちて、奥へ遠ざかっていきます。タップすると水色が広がって、音が鳴ります。</p>
       <div class="open">あそぶ →</div>
     </a>
   </section>
